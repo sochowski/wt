@@ -6,7 +6,7 @@ gives them one way to drive panes in Rex or tmux.
 
 ```
 wt new fix-oauth Runlayer mcps-by-runlayer   # or just `wt new` to pick interactively
-wt                                           # search; enter cds into the workspace, tab into one repo
+wt                                           # search; enter cds into the workspace root
 wt review https://github.com/o/r/pull/123    # a primed workspace for reviewing a PR stack
 ```
 
@@ -180,7 +180,6 @@ The pickers open in NORMAL mode, like the old wt:
 |---|---|---|
 | `j` / `k`, `g` / `G`, `ctrl-d` | move | |
 | `l` or `enter` | open the workspace | |
-| `tab` | pick one of its repos | |
 | `i` or `/` | INSERT: type to filter by name | `esc` back to NORMAL |
 | `h`, `q`, `esc` | quit | |
 | `?` or `ctrl-p` | toggle the preview | |

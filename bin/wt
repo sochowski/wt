@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # wt — workspaces of git worktrees.
 #
-#   wt search [QUERY]        fuzzy-find a workspace (enter) or one of its repos (tab)
+#   wt search [QUERY]        fuzzy-find a workspace and print its root
 #   wt new [NAME] [REPO...]  create a workspace with a fresh worktree per repo
 #   wt add REPO...           add repos to the current workspace
 #   wt kit [KIT...]          prime the current workspace with kits (no args: list)
@@ -147,26 +147,14 @@ fzf_ui() {
 # ── search ───────────────────────────────────────────────────────────────────
 
 cmd_search() {
-  local out key line ws repos r FZF_UI
+  local line FZF_UI
   fzf_ui
-  out=$(list_workspaces | fzf "${FZF_UI[@]}" --ansi --query="${1:-}" --expect=tab \
-      --header='Enter open · Tab pick repo · ? / Ctrl-P toggle details' \
+  # Always the workspace root (the directory holding repos/), never a repo.
+  line=$(list_workspaces | fzf "${FZF_UI[@]}" --ansi --query="${1:-}" \
+      --header='Enter open · ? / Ctrl-P toggle details' \
       --preview="'$0' _preview {1}") || exit 1
-  key=$(head -1 <<< "$out")
-  line=$(sed -n 2p <<< "$out")
-  ws="${line%%$'\t'*}"
-  [[ -n "$ws" ]] || exit 1
-  if [[ "$key" == tab ]]; then
-    repos=$(workspace_repos "$ws")
-    if [[ $(wc -l <<< "$repos") -gt 1 ]]; then
-      ws=$(while IFS= read -r r; do printf '%s\t%s\n' "$r" "${r##*/}"; done <<< "$repos" |
-        fzf "${FZF_UI[@]}" --header="${ws##*/} · Enter open" \
-          --preview="'$0' _preview {1}" | cut -f1) || exit 1
-    else
-      ws="$repos"
-    fi
-  fi
-  printf '%s\n' "$ws"
+  [[ -n "${line%%$'\t'*}" ]] || exit 1
+  printf '%s\n' "${line%%$'\t'*}"
 }
 
 # ── new / add ────────────────────────────────────────────────────────────────
