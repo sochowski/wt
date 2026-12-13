@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# wt merge-green OWNER/REPO PR [--squash|--rebase]
+# Only on the human's go. Marks the PR ready, waits for its checks, then merges
+# pinned to the head commit it checked, and lists the runs the merge triggered.
+set -uo pipefail
+[[ $# -ge 2 ]] || { sed -n 2,4p "$0" | sed 's/^# //'; exit 2; }
+repo=$1 pr=$2 how=${3:---merge}
+ignore=${WT_MERGE_IGNORE_CHECKS:-}   # comma-separated check names whose failure doesn't block
+gh pr ready "$pr" -R "$repo" >/dev/null 2>&1
+for _ in $(seq 60); do
+  m=$(gh pr view "$pr" -R "$repo" --json mergeable -q .mergeable 2>/dev/null); [[ $m != UNKNOWN ]] && break; sleep 5
+done
+gh pr checks "$pr" -R "$repo" --watch >/dev/null 2>&1
+bad=$(gh pr checks "$pr" -R "$repo" --json name,state 2>/dev/null |
+  IGN="$ignore" python3 -c 'import json,os,sys; ig=set(os.environ["IGN"].split(",")); print(",".join(c["name"] for c in json.load(sys.stdin) if c["state"]=="FAILURE" and c["name"] not in ig))')
+head=$(gh pr view "$pr" -R "$repo" --json headRefOid -q .headRefOid)
+echo "#$pr mergeable=$m failing=${bad:-none} head=${head:0:9}"
+if [[ $m != MERGEABLE || -n $bad ]]; then echo "#$pr NOT merged"; exit 1; fi
+gh pr merge "$pr" -R "$repo" "$how" --match-head-commit "$head" >/dev/null 2>&1 || { echo "#$pr merge refused (head moved?)"; exit 1; }
+echo "#$pr MERGED"
+sleep 15
+base=$(gh pr view "$pr" -R "$repo" --json baseRefName -q .baseRefName)
+echo "Runs on $base since the merge (watch them all, not just tests):"
+gh run list -R "$repo" --branch "$base" --limit 8 --json databaseId,workflowName,status,displayTitle \
+  -q ".[]|select(.displayTitle|test(\"#$pr\\\\b\"))|\"  \(.databaseId) \(.workflowName) \(.status)\""
