@@ -172,6 +172,24 @@ skip comes back in the next deck. Its `drilldown` skill also turns subagents'
 results into asks, so the kit pairs with `subagents`. It shares the review
 kit's panel, so `.wt/bin/review-show` is the same tool here.
 
+## Orchestrating
+
+`wt kit orchestrate subagents drilldown` sets up an orchestrator. It runs a
+project through agent lanes, each in its own tab and workspace. It turns
+what they bring back into one inbox deck of asks. It merges only on your go,
+and then watches what each merge triggers: release builds, deploys,
+infrastructure applies. Its `orchestrate` skill holds the way of working:
+- templates for the lanes' shared `_common.md`, a brief and a `HANDOFF.md`;
+- `wt merge-green`, which merges once checks pass, pinned to the head commit
+  it checked;
+- `wt paste-secret`, a hidden prompt in a pane, so you never type a token into
+  the chat;
+- `wt handoff NAME`, which starts a fresh orchestrator workspace with the
+  ledger, briefs and memory copied over.
+
+The project's own rules (its queue, its secrets, its tracker) stay in its
+`AGENTS.md` and the handoff, not in the kit.
+
 ## Keys
 
 The pickers open in NORMAL mode, like the old wt:
