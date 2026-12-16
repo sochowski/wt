@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# wt handoff NEW_NAME
+# Makes a workspace for a fresh orchestrator: the same repos and kits as this one,
+# with drilldown/, .wt/agents/, scratch/ and this project's agent memory copied over.
+# Prints what to do next (write HANDOFF.md, launch the tab).
+set -euo pipefail
+[[ $# -eq 1 ]] || { sed -n 2,5p "$0" | sed 's/^# //'; exit 2; }
+old=$(wt root); new_name=$1
+repos=$(cd "$old/repos" && ls)
+new=$(wt new "$new_name" $repos 2>/dev/null)
+kits=$( [[ -f $old/.wt/kits ]] && cat "$old/.wt/kits" || echo "orchestrate subagents drilldown")
+(cd "$new" && wt kit $kits >/dev/null)
+for d in drilldown scratch; do [[ -d $old/$d ]] && cp -r "$old/$d/." "$new/$d/" 2>/dev/null || mkdir -p "$new/$d"; done
+mkdir -p "$new/.wt/agents"; [[ -d $old/.wt/agents ]] && cp -r "$old/.wt/agents/." "$new/.wt/agents/"
+[[ -f $new/.wt/agents/_common.md ]] && sed -i "s#$old#$new#g" "$new/.wt/agents/_common.md"
+enc() { printf %s "$1" | sed 's#[/.]#-#g'; }
+src="$HOME/.claude/projects/$(enc "$old")/memory" dst="$HOME/.claude/projects/$(enc "$new")/memory"
+if [[ -d $src ]]; then mkdir -p "$dst"; cp -r "$src/." "$dst/"; mem="copied Claude Code memory to $dst"; else mem="no Claude Code memory at $src (copy other harnesses' memory by hand)"; fi
+cat <<MSG
+New workspace: $new  (kits: $kits)
+- copied drilldown/, scratch/, .wt/agents/ ($old -> $new in _common.md)
+- $mem
+Next:
+1. Write $new/HANDOFF.md from the orchestrate skill's templates/handoff.md.
+2. Launch it:  ref=\$(.wt/bin/wt-pane window orch --cwd "$new" -- claude -n orch "You are the new orchestrator. Read $new/HANDOFF.md first." --add-dir "$old")
+3. Put \$ref in place of the old pane ref in $new/.wt/agents/_common.md and HANDOFF.md; accept its folder-trust prompt.
+MSG
+echo "$new"
