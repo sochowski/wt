@@ -11,10 +11,12 @@ for _ in $(seq 60); do
   m=$(gh pr view "$pr" -R "$repo" --json mergeable -q .mergeable 2>/dev/null); [[ $m != UNKNOWN ]] && break; sleep 5
 done
 gh pr checks "$pr" -R "$repo" --watch >/dev/null 2>&1
-bad=$(gh pr checks "$pr" -R "$repo" --json name,state 2>/dev/null |
-  IGN="$ignore" python3 -c 'import json,os,sys; ig=set(os.environ["IGN"].split(",")); print(",".join(c["name"] for c in json.load(sys.stdin) if c["state"]=="FAILURE" and c["name"] not in ig))')
+checks=$(gh pr checks "$pr" -R "$repo" --json name,state 2>/dev/null); [[ -n $checks ]] || checks='[]'   # a repo with no CI has no checks
+bad=$(printf %s "$checks" |
+  IGN="$ignore" python3 -c 'import json,os,sys; ig=set(os.environ["IGN"].split(",")); print(",".join(c["name"] for c in json.load(sys.stdin) if c["state"] in ("FAILURE","CANCELLED","TIMED_OUT") and c["name"] not in ig))')
 head=$(gh pr view "$pr" -R "$repo" --json headRefOid -q .headRefOid)
-echo "#$pr mergeable=$m failing=${bad:-none} head=${head:0:9}"
+[[ $checks == '[]' ]] && note=" (no checks on this repo)" || note=""
+echo "#$pr mergeable=$m failing=${bad:-none} head=${head:0:9}$note"
 if [[ $m != MERGEABLE || -n $bad ]]; then echo "#$pr NOT merged"; exit 1; fi
 gh pr merge "$pr" -R "$repo" "$how" --match-head-commit "$head" >/dev/null 2>&1 || { echo "#$pr merge refused (head moved?)"; exit 1; }
 echo "#$pr MERGED"
@@ -22,4 +24,4 @@ sleep 15
 base=$(gh pr view "$pr" -R "$repo" --json baseRefName -q .baseRefName)
 echo "Runs on $base since the merge (watch them all, not just tests):"
 gh run list -R "$repo" --branch "$base" --limit 8 --json databaseId,workflowName,status,displayTitle \
-  -q ".[]|select(.displayTitle|test(\"#$pr\\\\b\"))|\"  \(.databaseId) \(.workflowName) \(.status)\""
+  -q ".[]|select(.displayTitle|test(\"#$pr\\\\b\"))|\"  \(.databaseId) \(.workflowName) \(.status)\"" | grep . || echo "  (none)"
