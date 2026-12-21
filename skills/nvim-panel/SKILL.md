@@ -15,7 +15,7 @@ The user reads code, docs and diffs in nvim, with their own config, in a termina
 - Markdown, not HTML. Write docs and slides as `.md` files and open them in the panel. render-markdown renders them, including mermaid blocks.
 - Don't take focus (`wt panel` doesn't), and never `:q` or `:qa` the panel; open over what's there.
 - After showing something, say in one line what's up and where to look (`path:line`).
-- In a review workspace (`.wt/review.sock` exists), use `.wt/bin/review-show` for slides and docs instead. It drives the same kind of panel.
+- When the review panel is up (`.wt/review.sock` exists), use `wt review-show` for slides and docs instead. It drives the same kind of panel. Decisions for the human go through the `drilldown` skill.
 - Always go through `wt panel`. An nvim you start yourself doesn't tell the user when there's something to look at.
 
 ## The panel
