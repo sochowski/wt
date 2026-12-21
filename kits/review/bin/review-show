@@ -31,11 +31,14 @@ die() { printf 'review-show: %s\n' "$*" >&2; exit 1; }
 kit=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 pane="$kit/../../bin/wt-pane"
 [[ -x "$pane" ]] || die "no wt pane at $pane"
+# A workspace primed with kits, else any wt workspace: the drilldown skill is
+# installed for every session (wt skills link), not only primed workspaces.
 ws="$PWD"
 until [[ -d "$ws/.wt/kits" || -f "$ws/.wt/kits" ]]; do
-  [[ "$ws" == / ]] && die "not inside a wt workspace"
+  [[ "$ws" == / ]] && { ws=$("$kit/../../bin/wt" root 2> /dev/null) || die "not inside a wt workspace"; break; }
   ws=$(dirname "$ws")
 done
+mkdir -p "$ws/.wt"
 
 q() { local s="${1//\'/\'\'}"; printf "'%s'" "$s"; }
 cmd="$1"; shift

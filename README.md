@@ -170,7 +170,10 @@ per ask with its background, the options and what each would change, and the
 agent's pick. Answer in shorthand (`Q3a Q5b`) whenever you like; whatever you
 skip comes back in the next deck. Its `drilldown` skill also turns subagents'
 results into asks, so the kit pairs with `subagents`. It shares the review
-kit's panel, so `.wt/bin/review-show` is the same tool here.
+kit's panel, so `.wt/bin/review-show` is the same tool here. The skill
+itself lives in `skills/`, so `wt skills link` installs it for every session;
+it calls the panel as `wt review-show`, which works in any wt workspace. The
+kit adds the instructions in `AGENTS.md` and links the same skill.
 
 ## Orchestrating
 
@@ -254,7 +257,10 @@ panel's ask, nothing waits for a reply here, so a look is enough. Both use
 
 ## Skills
 
-`skills/` holds skills for any harness, outside kits. `nvim-panel` steers
+`skills/` holds skills for any harness, outside kits. `drilldown` brings
+decisions to you as slides in the review panel (see
+[Drilling down](#drilling-down)); it works in any wt workspace, primed or
+not, through `wt review-show`. `nvim-panel` steers
 agents to show you code, docs and diffs in one reused nvim pane beside them
 (Rex or tmux), with your own config and unified.nvim for diffs, instead of
 HTML pages or fresh panes. `rex-restore` rebuilds your Rex sessions and tabs
